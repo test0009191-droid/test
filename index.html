@@ -2510,7 +2510,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)clo
 </style>
 <div id="pvOverlay" hidden>
 <div class="pvTop">
-<div class="pvHead"><strong>PDF Preview</strong><button class="btn" id="pvClose">&#10005; Close</button></div>
+<div class="pvHead"><strong>PDF Preview</strong><button type="button" class="btn" id="pvCopyAll" style="margin-left:auto;padding:5px 9px;font-size:12px;white-space:nowrap">Copy codes</button><button class="btn" id="pvClose">&#10005; Close</button></div>
 <div class="pvSearch"><input id="pvQ" type="search" placeholder="Type barcode or description" autocomplete="off" spellcheck="false" inputmode="search"><button class="btn" id="pvX" type="button" aria-label="Clear search">&times;</button></div>
 <div class="pvMetaLine" id="pvMeta"></div>
 </div>
@@ -2522,7 +2522,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)clo
 <input id="pvPg" type="number" min="1" inputmode="numeric" aria-label="Page number"><span class="pvCnt" id="pvOf"></span>
 <button class="btn" id="pvNext" type="button">Next &rsaquo;</button>
 <span class="grow"></span>
-<span class="pvCnt" id="pvMc"></span><button type="button" class="btn" id="pvCopyAll" style="padding:5px 9px;font-size:12px;white-space:nowrap">Copy codes</button>
+<span class="pvCnt" id="pvMc"></span>
 <button class="btn" id="pvMp" type="button" aria-label="Previous match">&#9650;</button><button class="btn" id="pvMn" type="button" aria-label="Next match">&#9660;</button>
 <button class="btn" id="pvZo" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="pvZf" type="button">Fit</button><button class="btn" id="pvZi" type="button" aria-label="Zoom in">+</button>
 </div>
