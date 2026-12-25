@@ -1116,16 +1116,18 @@ function hl(s){
   return h;
 }
 let rawToks=[];
-const SZR=/(^|[^A-Z0-9'.])(?:(?:SIZE|SZ)\s*[-:.]?\s*)?((?:\d{1,2}\s*[-\/]\s*)?\d{1,2}\s*(?:YRS?|YEARS?|Y|MTHS?|MONTHS?|M)|\d{1,2}\s*[-\/]\s*\d{1,2}|XXXXL|XXXL|XXL|XXS|[2-6]XL|XL|XS|S|M|L)(?![A-Z0-9'])/;
-const SZN=/(^|[^A-Z0-9])(?:SIZE|SZ)\s*[-:.]?\s*(\d{1,3})(?![A-Z0-9])/;
+const SZR=/(^|[^A-Z0-9'.])(?:(?:SIZE|SZ)\s*[-:.]?\s*)?((?:\d{1,2}\s*[-\/]\s*)?\d{1,2}\s*(?:YRS?|YEARS?|YS|Y|MTHS?|MONTHS?|M)|\d{1,2}\s*[-\/]\s*\d{1,2}|XXXXL|XXXL|XXL|XXS|[2-6]XL|XL|XS|S|M|L)(?![A-Z0-9'])/;
+const SZN=/(^|[^A-Z0-9])(?:SIZE|SZ)\s*[-:.]?\s*(\d{1,3})(?![A-Z0-9]|\s*[-\/]\s*\d)/;
 const SZO={XXS:1,XS:2,S:3,M:4,L:5,XL:6,XXL:7,'2XL':7,XXXL:8,'3XL':8,XXXXL:9,'4XL':9,'5XL':10,'6XL':11};
 const SZC=new WeakMap();
 function szParse(r){let v=SZC.get(r);if(!v)SZC.set(r,v=szRaw(r));return v}
 function szRaw(r){let size='';const take=(x,re)=>size?x:x.replace(re,(m,p,z)=>{size=z.replace(/\s+/g,'');return p+' '});
   let d=String(r[2]||'').toUpperCase(),n=String(r[1]||'').toUpperCase();
   d=take(d,SZN);n=take(n,SZN);d=take(d,SZR);n=take(n,SZR);
+  let base=String(r[1]||'');const rg=size.match(/^(\d{1,2})[-\/](\d{1,2})/);
+  if(rg){const tail=new RegExp('[-\\s]'+rg[1]+rg[2]+'(?![A-Z0-9])','i');n=n.replace(tail,' ');base=base.replace(tail,'')}
   let k=SZO[size];if(k===undefined){const num=parseInt(size,10);k=isNaN(num)?99:100+(/Y/.test(size)?num*12:num)}
-  return {g:(n+'|'+d).replace(/[^A-Z0-9|]+/g,' ').replace(/ ?\| ?/g,'|').trim()+'|'+(r[4]||''),size,k}}
+  return {g:(n+'|'+d).replace(/[^A-Z0-9|]+/g,' ').replace(/ ?\| ?/g,'|').trim()+'|'+(r[4]||''),size,k,base}}
 function near(a,b){if(otLev1(a,b))return true;
   if(a.length===b.length){let i=0;while(a[i]===b[i])i++;return a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2)}return false}
 function fuzzy(t,ix){if(t.length<3||/^\d+$/.test(t))return 0;
@@ -1157,8 +1159,9 @@ function run(){
     ids=m;sc=x;
   }
   const by=[];GRP=[];
-  for(let n=0;n<ids.length;n++){const i=ids[n],id=GID[i];let g=by[id];if(!g)GRP.push(g=by[id]={s:0,name:String(R[i][1]),list:[]});if(sc[n]>g.s)g.s=sc[n];g.list.push({i})}
+  for(let n=0;n<ids.length;n++){const i=ids[n],id=GID[i];let g=by[id];if(!g)GRP.push(g=by[id]={s:0,name:szParse(R[i]).base,list:[]});if(sc[n]>g.s)g.s=sc[n];g.list.push({i})}
   GRP.sort((a,b)=>b.s-a.s);
+  for(const g of GRP)if(g.list.length>1)g.list.sort((a,b)=>szParse(R[a.i]).k-szParse(R[b.i]).k);
   hits=[];
   for(let n=0;n<GRP.length;n++){const g=GRP[n];for(const x of g.list)hits.push([g.s,x.i,n])}
   shown=0;res.innerHTML='';render();
@@ -1170,10 +1173,10 @@ function render(){
     const size=szParse(R[i]).size;
     const r=R[i],inS=r[3]>0,g=GRP[gn],prev=hits[shown+k-1];
     if(g.list.length>1&&(!prev||prev[2]!==gn))h+='<div class="ghd"><span>'+hl(g.name)+' \u00b7 '+g.list.length+' items</span><button type="button" class="btn" data-cg="'+gn+'">Copy '+g.list.length+' codes</button></div>';
-    const gr=g.list.length>1;
-    h+='<div class="it"><div class="d">'+(gr?'':'<span>'+hl(r[1])+(r[2]?' \u00b7 '+hl(r[2]):'')+'</span>')+
-      '<small>'+(size?'<b>Size '+esc(size)+'</b> \u00b7 ':'')+(inS?'Qty '+r[3].toLocaleString()+' '+esc(r[4]||''):'No stock')+'</small></div>'+
-      '<button class="code" data-c="'+r[0]+'" title="Tap to copy">'+r[0]+'</button></div>';
+    h+='<div class="it"><div class="d">'+hl(r[1])+'</div><button class="code" data-c="'+r[0]+'" title="Tap to copy">'+r[0]+'</button>'+
+      '<div class="p">'+(r[2]?hl(r[2]):'&nbsp;')+'</div><div class="meta">'+(size?'<span class="tag"><b>Size '+esc(size)+'</b></span>':'')+
+      '<span class="tag '+(inS?'in':'')+'">'+(inS?'Qty '+r[3].toLocaleString()+' '+esc(r[4]||''):'No stock')+'</span>'+
+      '<span class="tag">'+(AUDM[CL[i][0]][3]?AUDM[CL[i][0]][3]+' ':'')+esc(CL[i][1])+'</span><span class="tag">PDF p.'+r[7]+'</span></div></div>';
   });
   res.insertAdjacentHTML('beforeend',h);
   shown+=slice.length;
@@ -2696,9 +2699,10 @@ let rz=0;window.addEventListener('resize',()=>{if(!PV.open||!PV.doc)return;clear
 <style>#newOrd,#tray,#ordv,#acpick,#ov,#acct,#sa,#openPriceFinder,#openInvoiceChecker[hidden],[data-n="ord"],[data-n="acct"],[data-t="acct"],.otpc:has(#otPrChk){display:none!important}
 .it{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:3px 10px!important}.it>.d{grid-column:1!important}.it>.code{grid-column:2!important;grid-row:1!important}.it>.p,.it>.meta{grid-column:1/-1!important}
 .cpall{display:block;width:100%;padding:12px;margin:0 0 10px;border:0;border-radius:12px;background:var(--ac);color:#fff;font:700 15px system-ui;cursor:pointer}
-#res .it{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px!important;margin:0 0 3px!important;border-radius:8px!important;box-shadow:none!important;content-visibility:auto;contain-intrinsic-size:auto 36px}
-#res .d{min-width:0;font-size:12px;line-height:1.25}#res .d small{display:block;font-size:11px;color:var(--tx)}
-#res .code{flex:none;padding:4px 8px;font-size:13px;align-self:center}
+#res .it{padding:5px 8px!important;margin:0 0 4px!important;gap:1px 8px!important;border-radius:8px!important;box-shadow:none!important;content-visibility:auto;contain-intrinsic-size:auto 62px}
+#res .d{font-size:12px;line-height:1.25}#res .p{font-size:11px;line-height:1.25}
+#res .meta{gap:4px;margin:1px 0 0;font-size:10px}#res .tag{padding:0 6px;font-size:10px}
+#res .code{padding:3px 7px;font-size:12px}
 #res .ghd{margin:8px 2px 3px;font-size:12px}#res .ghd .btn{padding:4px 8px;font-size:12px}
 header{backdrop-filter:none!important}
 .ghd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 2px 6px;font-weight:700;font-size:13px}.ghd .btn{flex:none}</style>
