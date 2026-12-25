@@ -2522,7 +2522,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)clo
 <input id="pvPg" type="number" min="1" inputmode="numeric" aria-label="Page number"><span class="pvCnt" id="pvOf"></span>
 <button class="btn" id="pvNext" type="button">Next &rsaquo;</button>
 <span class="grow"></span>
-<span class="pvCnt" id="pvMc"></span>
+<span class="pvCnt" id="pvMc"></span><button type="button" class="btn" id="pvCopyAll" style="padding:5px 9px;font-size:12px;white-space:nowrap">Copy codes</button>
 <button class="btn" id="pvMp" type="button" aria-label="Previous match">&#9650;</button><button class="btn" id="pvMn" type="button" aria-label="Next match">&#9660;</button>
 <button class="btn" id="pvZo" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="pvZf" type="button">Fit</button><button class="btn" id="pvZi" type="button" aria-label="Zoom in">+</button>
 </div>
@@ -2575,6 +2575,19 @@ function lines(tc){
   return out;
 }
 function lead(l,set){let a='';for(const i of l.it){a+=i.str.replace(/\s+/g,'');if(a.length>=3&&set.has(a))return a;if(a.length>24)break}return null}
+let ALL=null,ALLR=null;
+function flash(m){let e=$('pvCopied');if(!e){e=document.createElement('div');e.id='pvCopied';e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:1000;background:#111;color:#fff;padding:8px 16px;border-radius:99px;font-size:14px;pointer-events:none;white-space:nowrap';$('pvOverlay').appendChild(e)}
+  e.textContent=m;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,1400)}
+function copyText(t,m){const old=()=>{const a=document.createElement('textarea');a.value=t;$('pvOverlay').appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();flash(ok?m:'Could not copy')};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>flash(m),old);else old()}
+// tap an item's line on a PDF page to copy its code
+$('pvStage').addEventListener('click',e=>{const d=e.target.closest('.pvPage'),c=d&&d._l;if(!c)return;
+  if(ALLR!==R){ALLR=R;ALL=new Set(R.map(r=>String(r[0]).replace(/\s+/g,'')))}
+  const y=e.clientY-d.getBoundingClientRect().top;let best=null,gap=14;
+  for(const l of c.lines){const code=lead(l,ALL);if(!code)continue;const t=pdfjsLib.Util.transform(c.vp.transform,l.it[0].transform),g=Math.abs(y-(t[5]-Math.hypot(t[2],t[3])*.35));if(g<gap){gap=g;best=code}}
+  if(best)copyText(best,'Copied '+best)});
+$('pvCopyAll').onclick=()=>{const l=$('pvQ').value.trim()?find($('pvQ').value):[];if(!l.length){flash('Search first, then copy');return}
+  copyText(l.map(i=>R[i][0]).join('\n'),'Copied '+l.length+' codes')};
 function lay(){
   const st=$('pvStage'),box=$('pvScroll');st.hidden=false;
   const w=Math.max(box.clientWidth-16,200)*PV.zoom,key=Math.round(w)+'/'+PV.n;
